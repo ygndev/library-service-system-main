@@ -1,0 +1,35 @@
+@startuml use_case
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Member" as Member
+actor "Librarian" as Librarian
+
+rectangle "Auth Service" {
+  usecase "Register" as UC_Register
+  usecase "Login" as UC_Login
+}
+
+rectangle "Library Service" {
+  usecase "Manage books\n(create, list, get, update, delete)" as UC_Books
+  usecase "Manage members\n(create, list, get, update, delete)" as UC_Members
+  usecase "Borrow book" as UC_Borrow
+  usecase "Return book" as UC_Return
+  usecase "View loans\n(list all, list by member)" as UC_ViewLoans
+}
+
+Member --> UC_Register
+Member --> UC_Login
+Member --> UC_Borrow
+Member --> UC_Return
+Member --> UC_ViewLoans
+
+Librarian --> UC_Register
+Librarian --> UC_Login
+Librarian --> UC_Books
+Librarian --> UC_Members
+Librarian --> UC_Borrow
+Librarian --> UC_Return
+Librarian --> UC_ViewLoans
+
+@enduml

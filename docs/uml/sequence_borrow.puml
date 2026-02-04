@@ -1,0 +1,43 @@
+@startuml sequence_borrow
+participant "Client" as Client
+participant "API Router\n(loans)" as API
+participant "LoanService" as Service
+participant "LoanRepository\nMemberRepository\nBookRepository" as Repo
+participant "DB" as DB
+
+Client -> API: POST /loans/borrow\n{ member_id, book_id }
+API -> API: Depends(get_db) → session
+API -> Service: borrow(member_id, book_id)
+
+Service -> Repo: get_by_id(member_id)
+Repo -> DB: SELECT member
+DB --> Repo: member row
+Repo --> Service: Member or None
+alt Member not found
+  Service --> API: (None, "Member not found")
+  API --> Client: 404
+end
+
+Service -> Repo: get_by_id(book_id)
+Repo -> DB: SELECT book
+DB --> Repo: book row
+Repo --> Service: Book or None
+alt Book not found
+  Service --> API: (None, "Book not found")
+  API --> Client: 404
+end
+
+alt book.available_copies <= 0
+  Service --> API: (None, "No copies available")
+  API --> Client: 400
+end
+
+Service -> Service: Create Loan (borrowed_at, due_date = now + 14 days)
+Service -> DB: INSERT loan, UPDATE book SET available_copies = available_copies - 1
+note right: single transaction\ncommit or rollback
+DB --> Service: OK
+Service -> Service: refresh(loan)
+Service --> API: (loan, None)
+API --> Client: 200 + LoanOut
+
+@enduml

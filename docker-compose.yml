@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  auth_service:
+    build:
+      context: ./services/auth_service
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - auth_db_data:/app/data
+    environment:
+      - DATABASE_URL=sqlite:///./data/auth.db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  library_service:
+    build:
+      context: ./services/library_service
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    volumes:
+      - library_db_data:/app/data
+    environment:
+      - DATABASE_URL=sqlite:///./data/library.db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  auth_db_data:
+  library_db_data:

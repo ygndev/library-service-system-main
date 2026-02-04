@@ -1,0 +1,94 @@
+@startuml class_diagram
+skinparam classAttributeIconSize 0
+
+package "Domain (models)" {
+  class Book {
+    + id: int
+    + title: string
+    + author: string
+    + isbn: string
+    + total_copies: int
+    + available_copies: int
+    + created_at: datetime
+  }
+  class Member {
+    + id: int
+    + full_name: string
+    + email: string
+    + created_at: datetime
+  }
+  class Loan {
+    + id: int
+    + member_id: int
+    + book_id: int
+    + borrowed_at: datetime
+    + due_date: datetime
+    + returned_at: datetime?
+  }
+  Loan --> Member : member_id
+  Loan --> Book : book_id
+}
+
+package "Repositories (DB access)" {
+  class BookRepository {
+    + get_by_id(book_id): Book?
+    + get_all(skip, limit): list
+    + get_by_isbn(isbn): Book?
+    + create(...): Book
+    + update(...): Book?
+    + delete(book_id): bool
+  }
+  class MemberRepository {
+    + get_by_id(member_id): Member?
+    + get_all(skip, limit): list
+    + get_by_email(email): Member?
+    + create(...): Member
+    + update(...): Member?
+    + delete(member_id): bool
+  }
+  class LoanRepository {
+    + get_by_id(loan_id): Loan?
+    + get_all(skip, limit): list
+    + get_by_member(member_id): list
+    + create(...): Loan
+    + set_returned(loan, returned_at): Loan
+  }
+  BookRepository ..> Book : uses
+  MemberRepository ..> Member : uses
+  LoanRepository ..> Loan : uses
+}
+
+package "Services (business logic)" {
+  class BookService {
+    - repo: BookRepository
+    + create(data): (Book?, error?)
+    + get_by_id(id): Book?
+    + list_books(skip, limit): list
+    + update(id, data): (Book?, error?)
+    + delete(id): bool
+  }
+  class MemberService {
+    - repo: MemberRepository
+    + create(data): (Member?, error?)
+    + get_by_id(id): Member?
+    + list_members(skip, limit): list
+    + update(id, data): (Member?, error?)
+    + delete(id): bool
+  }
+  class LoanService {
+    - loan_repo: LoanRepository
+    - member_repo: MemberRepository
+    - book_repo: BookRepository
+    + borrow(member_id, book_id): (Loan?, error?)
+    + return_loan(loan_id): (Loan?, error?)
+    + list_loans(skip, limit): list
+    + list_loans_by_member(member_id): list
+  }
+  BookService --> BookRepository : uses
+  MemberService --> MemberRepository : uses
+  LoanService --> LoanRepository : uses
+  LoanService --> MemberRepository : uses
+  LoanService --> BookRepository : uses
+}
+
+@enduml

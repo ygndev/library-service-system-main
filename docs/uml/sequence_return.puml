@@ -1,0 +1,39 @@
+@startuml sequence_return
+participant "Client" as Client
+participant "API Router\n(loans)" as API
+participant "LoanService" as Service
+participant "LoanRepository\nBookRepository" as Repo
+participant "DB" as DB
+
+Client -> API: POST /loans/return\n{ loan_id }
+API -> API: Depends(get_db) → session
+API -> Service: return_loan(loan_id)
+
+Service -> Repo: get_by_id(loan_id)
+Repo -> DB: SELECT loan
+DB --> Repo: loan row
+Repo --> Service: Loan or None
+alt Loan not found
+  Service --> API: (None, "Loan not found")
+  API --> Client: 404
+end
+
+alt loan.returned_at already set
+  Service --> API: (None, "Loan already returned")
+  API --> Client: 400
+end
+
+Service -> Repo: get_by_id(loan.book_id)
+Repo -> DB: SELECT book
+DB --> Repo: book row
+Repo --> Service: Book
+
+Service -> Service: Set loan.returned_at = now
+Service -> DB: UPDATE loan SET returned_at\nUPDATE book SET available_copies = available_copies + 1
+note right: single transaction\ncommit or rollback
+DB --> Service: OK
+Service -> Service: refresh(loan)
+Service --> API: (loan, None)
+API --> Client: 200 + LoanOut
+
+@enduml
